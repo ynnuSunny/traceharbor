@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>TraceHarbor • Network report</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:32px 4%;background:#f4f6f7;color:#142d3b;font:15px system-ui}
+header,.flex,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font-weight:750;border-bottom:1px solid #d5dee3;padding-bottom:22px;font-size:21px}
+small,label,th{font-size:12px;color:#516675;font-weight:600}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.04em;margin:28px 0 16px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}
+article,section{background:white;border:1px solid #dce4e6;border-radius:14px;padding:18px}
+article:first-child{background:#123346;color:white}article:first-child small{color:#c6e2ec}
+strong{display:block;font-size:24px;margin:6px 0;font-variant-numeric:tabular-nums}
+section{margin-top:20px}h2{font-size:19px;margin:0}select{font:inherit;padding:7px;border:1px solid #c9d6db;border-radius:7px;background:white;color:#123346}
+table{width:100%;border-collapse:collapse;min-width:740px;font:13px monospace}td,th{padding:12px 6px;text-align:right;border-bottom:1px solid #e6eced}
+td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}th{font-family:system-ui}
+.track{width:44%;background:repeating-linear-gradient(90deg,#e8edee 0 1px,transparent 1px 25%);padding:0}
+.bar{background:#3971c4;border-radius:4px;min-width:2px;height:13px;overflow:hidden}.bar i{display:block;background:#0d9583;height:100%}
+.bad{color:#b33123;font-weight:bold}.legend{margin:16px 0 8px;font-size:13px;color:#526777}
+#note{line-height:1.55;border-left:4px solid #0d9583;padding:6px 14px;margin:22px 0}
+footer{line-height:1.6;color:#516675;font-size:13px;margin:20px 0}b{color:#087566}
+</style>
+<header><span>◩ &nbsp; TraceHarbor</span><small>OFFLINE REPORT &nbsp; / &nbsp; HOSTS MASKED</small></header>
+<h1>Network performance</h1><div id="stats"></div><div id="note"></div>
+<section><div class="flex"><h2>Request waterfall</h2><nav>
+<label>Host <select id="host"><option value="">All hosts</option></select></label>
+<label>Show <select id="filter"><option>All requests</option><option>Failures</option><option>At or above P95</option></select></label>
+<label>Order <select id="order"><option>Start time</option><option>Longest first</option><option>Largest first</option></select></label></nav></div>
+<div class="flex legend"><span><b>■ Waiting for response</b> &nbsp; <span style="color:#3971c4">■ Other time</span></span><span id="count"></span></div>
+<div style="overflow:auto"><table><thead><tr><th>ID</th><th>Host</th><th>Type</th><th>Status</th><th>Start</th><th id="scale"></th><th>Time</th><th>Body</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>Times are milliseconds from the first request. Hover over a bar for the waiting time. Colors show the split within a request, not the order of its phases. P95 is the time by which at least 95% of requests finished, measured from each request’s own start. Missing body sizes are excluded. Host labels apply only to this capture.</footer>
+<script>
+const data={"Current":{"Span":680,"Bytes":200025,"Errors":1,"Unknown":1,"Peak":6,"P95":480,"Count":10},"Baseline":{"Span":1240,"Bytes":403725,"Errors":1,"Unknown":1,"Peak":7,"P95":1100,"Count":10},"Rows":[{"ID":"001","Host":"H01","Kind":"HTML","Status":200,"Start":0,"Duration":120,"Wait":38,"Bytes":12600},{"ID":"002","Host":"H02","Kind":"Style","Status":200,"Start":125,"Duration":95,"Wait":30,"Bytes":9975},{"ID":"003","Host":"H02","Kind":"Script","Status":200,"Start":130,"Duration":260,"Wait":83,"Bytes":27300},{"ID":"004","Host":"H02","Kind":"Image","Status":200,"Start":140,"Duration":480,"Wait":153,"Bytes":50400},{"ID":"005","Host":"H02","Kind":"Image","Status":200,"Start":165,"Duration":310,"Wait":99,"Bytes":32550},{"ID":"006","Host":"H02","Kind":"Font","Status":200,"Start":190,"Duration":145,"Wait":46,"Bytes":15225},{"ID":"007","Host":"H03","Kind":"JSON","Status":200,"Start":310,"Duration":185,"Wait":155,"Bytes":19425},{"ID":"008","Host":"H02","Kind":"Image","Status":200,"Start":330,"Duration":90,"Wait":75,"Bytes":9450},{"ID":"009","Host":"H03","Kind":"JSON","Status":503,"Start":410,"Duration":110,"Wait":92,"Bytes":-1},{"ID":"010","Host":"H03","Kind":"JSON","Status":200,"Start":460,"Duration":220,"Wait":184,"Bytes":23100}]}, s=data.Current, base=data.Baseline, all=data.Rows, el=id=>document.getElementById(id);
+const fmt=(x,k)=>k==='Bytes'?(x/1024).toFixed(1)+' KiB':['Span','P95'].includes(k)?Number(x.toFixed(1))+' ms':x;
+for(const [k,label] of Object.entries({Span:'Capture span',P95:'P95 duration',Count:'Requests',Peak:'Peak concurrent',Errors:'Failures',Bytes:'Known bodies'})){
+ const card=document.createElement('article'), delta=base?s[k]-base[k]:0;
+ card.innerHTML='<small>'+label+'</small><strong>'+fmt(s[k],k)+'</strong><small>'+(base?(delta>0?'+':'')+fmt(delta,k)+' vs baseline':'Current capture')+'</small>';
+ el('stats').append(card)
+}
+const slow=all.reduce((a,b)=>a.Duration>=b.Duration?a:b);
+el('note').textContent='Longest request: #'+slow.ID+' · '+slow.Kind+' on '+slow.Host+' took '+fmt(slow.Duration,'P95')+', including '+fmt(slow.Wait,'P95')+' recorded wait. '+s.Unknown+' unknown body sizes.';
+el('scale').textContent='0 — '+fmt(s.Span,'Span');
+for(const h of new Set(all.map(r=>r.Host)))el('host').add(new Option(h,h));
+function draw(){
+ const h=el('host').value,f=el('filter').selectedIndex,sort=el('order').selectedIndex,failed=r=>!r.Status||r.Status>=400;
+ const rows=all.filter(r=>(!h||r.Host===h)&&(!f||(f===1?failed(r):r.Duration>=s.P95)));
+ if(sort)rows.sort((a,b)=>sort===1?b.Duration-a.Duration:b.Bytes-a.Bytes);
+ el('count').textContent=rows.length+' of '+s.Count+' requests';
+ const pct=v=>100*v/(s.Span||1)+'%';
+ el('rows').innerHTML=rows.map(r=>'<tr><td>'+r.ID+'</td><td>'+r.Host+'</td><td>'+r.Kind+'</td><td class="'+(failed(r)?'bad':'')+'">'+(r.Status||'ERR')+'</td><td>'+Math.round(r.Start)+'</td><td class="track"><div class="bar" title="Wait '+r.Wait+' ms" style="margin-left:'+pct(r.Start)+';width:'+pct(r.Duration)+'"><i style="width:'+100*r.Wait/(r.Duration||1)+'%"></i></div></td><td>'+Math.round(r.Duration)+'</td><td>'+(r.Bytes<0?'—':fmt(r.Bytes,'Bytes'))+'</td></tr>').join('')||'<tr><td colspan="8">No matching requests.</td></tr>';
+}
+document.querySelectorAll('select').forEach(x=>x.onchange=draw);draw()
+</script></html>

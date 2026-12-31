@@ -1,0 +1,6 @@
+*.exe
+*.har
+!samples/*.har
+*.html
+!template.html
+!demo.html
