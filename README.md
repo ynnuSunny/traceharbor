@@ -6,8 +6,9 @@ TraceHarbor converts a browser HAR recording into a standalone, offline performa
 
 Open demo.html in a browser. The demo compares two synthetic captures. The longest request drops from 1,100 ms to 480 ms, but the API still has a 503 response. Select Failures to isolate it. Sort by Longest first to investigate the next bottleneck.
 
-In Windows PowerShell, open this folder and run
+In Windows PowerShell, install Go 1.22 or newer, open this folder and run
 
+    go build -o TraceHarbor.exe .
     .\TraceHarbor.exe -base samples/before.har -out comparison.html samples/after.har
     Start-Process .\comparison.html
 
